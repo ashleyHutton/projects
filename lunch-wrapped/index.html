@@ -13,16 +13,23 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: #0b0b0b; font-family: Inter, system-ui, sans-serif; color: #fff; overflow: hidden; }
-  body { display: grid; place-items: center; }
-  .stage { position: relative; width: min(420px, 100vw); height: min(780px, 100vh); border-radius: 18px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.6); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  body { display: grid; place-items: center; transition: background-color .8s ease; --k: 1; }
+  body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,.15) 0%, rgba(0,0,0,.7) 75%); pointer-events: none; }
+  .stage { zoom: var(--k); position: relative; width: min(420px, 100vw); height: min(780px, 100vh); border-radius: 18px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.6); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   @media (max-width: 500px) {
-    .stage { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+    .stage { zoom: 1; width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+    .ctl { display: none; }
     .slide { padding: calc(64px + env(safe-area-inset-top)) 22px calc(36px + env(safe-area-inset-bottom)); }
     .bars { top: calc(10px + env(safe-area-inset-top)); }
     .brand { top: calc(22px + env(safe-area-inset-top)); }
     .hint { bottom: calc(10px + env(safe-area-inset-bottom)); }
     #map { flex: 1; height: auto; min-height: 260px; }
   }
+  .ctl { position: fixed; top: 50%; width: 56px; height: 56px; border-radius: 50%; border: 0; background: rgba(255,255,255,.16); color: #fff; font: 900 26px Inter, sans-serif; cursor: pointer; display: grid; place-items: center; transform: translateY(-50%); transition: background .2s, transform .2s; backdrop-filter: blur(6px); }
+  .ctl:hover { background: rgba(255,255,255,.3); transform: translateY(-50%) scale(1.08); }
+  #btnPrev { left: calc(50% - 210px * var(--k) - 84px); }
+  #btnNext { left: calc(50% + 210px * var(--k) + 28px); }
+  #btnPause { left: calc(50% + 210px * var(--k) + 28px); top: calc(50% + 72px); font-size: 18px; }
   .bars { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 10; }
   .bars span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3); overflow: hidden; }
   .bars span i { display: block; height: 100%; width: 0; background: #fff; }
@@ -242,6 +249,9 @@
   <div class="nav"><div id="prev"></div><div id="next"></div></div>
   <div class="hint">tap right / left · space to pause</div>
 </div>
+<button class="ctl" id="btnPrev" aria-label="Previous slide">‹</button>
+<button class="ctl" id="btnNext" aria-label="Next slide">›</button>
+<button class="ctl" id="btnPause" aria-label="Pause">❚❚</button>
 
 <script>
 const top5 = [["Burger Stand",5],["Rudy's",4],["LBC",3],["Merchants",3],["Ladybird",3],["The Roost",3]];
@@ -311,32 +321,52 @@ function show(n) {
   bars.children[i].className = "on";
   if (slides[i].id === "mapslide") initMap();
   const bg = getComputedStyle(slides[i]).backgroundColor;
-  document.querySelector('meta[name="theme-color"]').content = bg === "rgba(0, 0, 0, 0)" ? "#1ed760" : bg;
+  // Gradient slides have no background-color; near-black slides get a dark green glow instead of plain black.
+  const color = bg === "rgba(0, 0, 0, 0)" ? "#1ed760" : bg === "rgb(18, 18, 18)" ? "#0d4d27" : bg;
+  document.querySelector('meta[name="theme-color"]').content = color;
+  document.body.style.backgroundColor = color;
   schedule(dur);
 }
 function setPaused(p) {
   if (p === paused) return;
   paused = p;
   stage.classList.toggle("paused", p);
+  btnPause.textContent = p ? "▶" : "❚❚";
+  btnPause.setAttribute("aria-label", p ? "Play" : "Pause");
   if (p) { clearTimeout(timer); remaining -= Date.now() - startedAt; }
   else schedule(remaining);
 }
 
 // Tap the left/right side to go back/forward; press and hold anywhere to pause.
-let holdTimer, held = false;
+let holdTimer, longPress = false, resumeOnRelease = false;
+function endHold() {
+  clearTimeout(holdTimer);
+  if (resumeOnRelease) setPaused(false);
+  resumeOnRelease = false;
+}
 document.querySelectorAll(".nav div").forEach(zone => {
   zone.addEventListener("pointerdown", () => {
-    held = false;
-    holdTimer = setTimeout(() => { held = true; setPaused(true); }, 200);
+    longPress = false;
+    holdTimer = setTimeout(() => { longPress = true; resumeOnRelease = !paused; setPaused(true); }, 200);
   });
   zone.addEventListener("pointerup", () => {
-    clearTimeout(holdTimer);
-    if (held) { held = false; setPaused(false); }
-    else show(zone.id === "next" ? i + 1 : i - 1);
+    endHold();
+    if (!longPress) show(zone.id === "next" ? i + 1 : i - 1);
   });
-  zone.addEventListener("pointercancel", () => { clearTimeout(holdTimer); if (held) { held = false; setPaused(false); } });
+  zone.addEventListener("pointercancel", endHold);
   zone.addEventListener("contextmenu", e => e.preventDefault());
 });
+const btnPause = document.getElementById("btnPause");
+document.getElementById("btnPrev").onclick = () => show(i - 1);
+document.getElementById("btnNext").onclick = () => show(i + 1);
+btnPause.onclick = () => setPaused(!paused);
+// On desktop, scale the 420×780 card to fill ~92% of the window height.
+function fit() {
+  const k = innerWidth > 500 ? Math.max(1, Math.min(innerHeight * .92 / 780, (innerWidth - 240) / 420)) : 1;
+  document.body.style.setProperty("--k", k);
+}
+addEventListener("resize", fit);
+fit();
 document.addEventListener("keydown", e=>{
   if (e.key==="ArrowRight") show(i+1);
   if (e.key==="ArrowLeft") show(i-1);
