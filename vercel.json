@@ -29,6 +29,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "lunch-wrapped/**",
+      "use": "@vercel/static"
+    },
+    {
       "src": "daily-digest/public/**",
       "use": "@vercel/static"
     },
@@ -41,6 +45,10 @@
     {
       "src": "/activity/?$",
       "dest": "/activity/index.html"
+    },
+    {
+      "src": "/lunch-wrapped/?$",
+      "dest": "/lunch-wrapped/index.html"
     },
     {
       "src": "/tiny-fingers/?$",

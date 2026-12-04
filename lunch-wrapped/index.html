@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LFK Lunch Wrapped 2026</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0b0b0b; font-family: Inter, system-ui, sans-serif; color: #fff; overflow: hidden; }
+  .stage { position: relative; width: min(420px, 100vw); height: min(740px, 100vh); margin: 0 auto; border-radius: 18px; overflow: hidden; }
+  .bars { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 10; }
+  .bars span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3); overflow: hidden; }
+  .bars span i { display: block; height: 100%; width: 0; background: #fff; }
+  .bars span.done i { width: 100%; }
+  .bars span.on i { animation: fill var(--dur) linear forwards; }
+  .paused .bars span.on i { animation-play-state: paused; }
+  @keyframes fill { to { width: 100%; } }
+  .brand { position: absolute; top: 24px; left: 16px; z-index: 10; font: 700 12px Inter; letter-spacing: .02em; opacity: .9; display: flex; align-items: center; gap: 6px; }
+  .brand b { width: 18px; height: 18px; border-radius: 50%; background: #1ed760; display: inline-grid; place-items: center; color: #000; font-size: 11px; }
+  .slide { position: absolute; inset: 0; padding: 70px 26px 30px; display: none; flex-direction: column; overflow: hidden; }
+  .slide.on { display: flex; }
+  .slide.on > * { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+  .slide.on > *:nth-child(2) { animation-delay: .15s; }
+  .slide.on > *:nth-child(3) { animation-delay: .3s; }
+  .slide.on > *:nth-child(4) { animation-delay: .45s; }
+  .slide.on > *:nth-child(5) { animation-delay: .6s; }
+  .slide.on > *:nth-child(6) { animation-delay: .75s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  h1, .big { font-family: "Archivo Black", Inter, sans-serif; line-height: .95; letter-spacing: -.02em; }
+  h1 { font-size: 44px; }
+  .big { font-size: 112px; }
+  .kicker { font-weight: 700; font-size: 18px; line-height: 1.25; margin-bottom: 14px; }
+  .sub { font-weight: 500; font-size: 15px; line-height: 1.4; opacity: .9; margin-top: 14px; }
+  .spacer { flex: 1; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(0); z-index: -1; }
+  .list { list-style: none; margin-top: 18px; }
+  .list li { display: flex; align-items: center; gap: 14px; padding: 9px 0; font-weight: 700; font-size: 19px; }
+  .list li .n { font-family: "Archivo Black"; font-size: 26px; width: 26px; }
+  .list li .c { margin-left: auto; font-weight: 500; font-size: 14px; opacity: .8; }
+  .bar { height: 30px; border-radius: 6px; display: flex; align-items: center; padding: 0 10px; font-weight: 900; font-size: 14px; color: #000; margin: 7px 0; white-space: nowrap; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row .who { width: 74px; font-weight: 700; font-size: 14px; }
+  .quote { font-family: "Archivo Black"; font-size: 30px; line-height: 1.05; }
+  .att { font-weight: 700; font-size: 14px; margin-top: 8px; opacity: .85; }
+  .cal { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 16px; }
+  .cal div { aspect-ratio: 1; border-radius: 6px; font-size: 9px; font-weight: 900; display: grid; place-items: center; color: #000; text-align: center; line-height: 1; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 14px; font-size: 12px; font-weight: 700; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; background: var(--c); vertical-align: -1px; }
+  .persona-emoji { font-size: 84px; line-height: 1; margin: 6px 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .chips span { background: rgba(0,0,0,.18); border-radius: 99px; padding: 6px 11px; font-size: 13px; font-weight: 700; }
+  .card { background: #121212; border-radius: 14px; padding: 18px; color: #fff; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 12px; }
+  .grid2 h4 { font-size: 11px; font-weight: 700; opacity: .6; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+  .grid2 p { font-size: 14px; font-weight: 700; line-height: 1.35; }
+  .nav { position: absolute; inset: 0; display: flex; z-index: 5; }
+  .nav div { flex: 1; cursor: pointer; }
+  .hint { position: absolute; bottom: 10px; width: 100%; text-align: center; font-size: 11px; opacity: .55; z-index: 6; pointer-events: none; }
+  #map { position: relative; z-index: 7; height: 430px; border-radius: 14px; margin-top: 14px; background: #121212; }
+  #map .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.4); }
+  #map .leaflet-tooltip { font: 700 12px Inter; }
+  .geo { font-size: 15px; font-weight: 700; line-height: 1.3; padding: 9px 0; border-bottom: 2px solid rgba(255,255,255,.15); }
+  .geo:last-child { border: 0; }
+  .geo b { font-family: "Archivo Black"; font-size: 24px; color: #cdf564; margin-right: 6px; }
+  .fact { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 2px solid rgba(0,0,0,.15); }
+  .fact:last-child { border: 0; }
+  .fact .e { font-size: 26px; }
+  .fact p { font-size: 15px; font-weight: 700; line-height: 1.3; }
+  .fact small { display: block; font-weight: 500; font-size: 13px; opacity: .8; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="bars" id="bars"></div>
+  <div class="brand"><b>🍔</b> LFK Lunch Wrapped</div>
+
+  <!-- 1 intro -->
+  <section class="slide" style="background:#1ed760;color:#000">
+    <div class="kicker" style="margin-top:20px">#bnblfk presents</div>
+    <h1 style="font-size:66px">Your 2026 Lunch Wrapped</h1>
+    <div class="sub" style="font-weight:700">Every Wednesday. Alphabetical pickers. Zero regrets (one fish sandwich excepted).</div>
+    <div class="spacer"></div>
+    <div style="font-size:120px;line-height:1;text-align:right">🍟</div>
+  </section>
+
+  <!-- 2 totals -->
+  <section class="slide" style="background:#2d46b9">
+    <div class="kicker">This year the LFK crew showed up for</div>
+    <div class="big" style="color:#f573a0">47</div>
+    <div class="kicker" style="font-size:26px">Wednesday lunches</div>
+    <div class="sub">at <b style="color:#cdf564;font-size:22px">26 different restaurants</b>, picked by <b style="color:#cdf564;font-size:22px">6 different people</b>.</div>
+    <div class="sub" style="opacity:.75">Only one Wednesday (May 13) went by with no lunch roll call at all.</div>
+  </section>
+
+  <!-- 3 top spot -->
+  <section class="slide" style="background:#f573a0;color:#000">
+    <div class="kicker">Your #1 restaurant of 2026 was…</div>
+    <h1 style="font-size:64px;margin-top:10px">The Burger Stand</h1>
+    <div class="big" style="font-size:96px;margin-top:22px">5×</div>
+    <div class="sub" style="font-weight:700">Jace picked it three times. Add LBC and you ate burgers on <b>8 Wednesdays</b>, one in every six.</div>
+    <div class="spacer"></div>
+    <div style="font-size:90px;text-align:right">🍔</div>
+  </section>
+
+  <!-- 4 top 5 -->
+  <section class="slide" style="background:#121212">
+    <div class="kicker" style="color:#1ed760">Your Top Spots</div>
+    <ol class="list" id="top"></ol>
+    <div class="sub" style="opacity:.7;margin-top:auto">Plus 15 one-hit wonders: Lucky Sebs, Latchkey Deli, Dexter's, Tokyo Sushi, Q39, Great Harvest, Molcajete's, Dempsey's, Red Pepper, Ramen Bowls, Gas Station Mediterranean, PepperJax, Big Mill, Papa Keno's and Zen Zero.</div>
+  </section>
+
+  <!-- 5 pickers -->
+  <section class="slide" style="background:#cdf564;color:#000">
+    <div class="kicker">Who held the power?</div>
+    <h1 style="font-size:38px">Picks by person</h1>
+    <div id="pickers" style="margin-top:22px"></div>
+    <div class="sub" style="font-weight:700">Jace leads with 10, including Nov 25: "not really sure who's on deck… Burger Stand?" 👀</div>
+  </section>
+
+  <!-- 6 cuisine -->
+  <section class="slide" style="background:#ff6437;color:#000">
+    <div class="kicker">Your Top Genres</div>
+    <div id="genres" style="margin-top:12px"></div>
+    <div class="sub" style="font-weight:700">Rudy's alone accounts for 4 of the 6 pizza days. Matt and Jace each picked it twice.</div>
+  </section>
+
+  <!-- 7-11 personas -->
+  <section class="slide" style="background:#509bf5;color:#000">
+    <div class="kicker">Ashley's Lunch Personality</div>
+    <div class="persona-emoji">🌿</div>
+    <h1>The Patio Curator</h1>
+    <div class="sub" style="font-weight:700">9 picks at 8 different places. The only repeat was Merchants, both times on the patio. Fastest decider of the year: <b>"The roost"</b> came 84 seconds after Jace's ping.</div>
+    <div class="chips"><span>Burger Stand</span><span>Wheatfields</span><span>Merchants ×2</span><span>LBC West</span><span>The Roost</span><span>Encore</span><span>Ramen Bowls</span><span>Free State</span></div>
+  </section>
+
+  <section class="slide" style="background:#ffc864;color:#000">
+    <div class="kicker">Jace's Lunch Personality</div>
+    <div class="persona-emoji">📣</div>
+    <h1>Chief Lunch Officer</h1>
+    <div class="sub" style="font-weight:700">Posted the "Lunch?" / "Who's in?" roll call on about <b>28 of 47 Wednesdays</b>. Picked Burger Stand 3×, Rudy's 2×, and LBC East "by the old office."</div>
+    <div class="sub" style="font-style:italic">"Shoot, I wasn't prepared for this. Uhhh how does Burger Stand or Free State sound?" (Mar 25)</div>
+  </section>
+
+  <section class="slide" style="background:#af2896">
+    <div class="kicker">Matt's Lunch Personality</div>
+    <div class="persona-emoji">🔁</div>
+    <h1>The Comfort Classicist</h1>
+    <div class="sub" style="font-weight:700">8 picks, only 5 places. Rudy's, The Roost and Terrebonne each got picked twice. He knows what he likes, and he says "please."</div>
+    <div class="chips"><span style="background:rgba(255,255,255,.18)">Rudy's ×2</span><span style="background:rgba(255,255,255,.18)">The Roost ×2</span><span style="background:rgba(255,255,255,.18)">Terrebonne ×2</span><span style="background:rgba(255,255,255,.18)">LBC</span><span style="background:rgba(255,255,255,.18)">Lebanese Flower</span></div>
+  </section>
+
+  <section class="slide" style="background:#1ed760;color:#000">
+    <div class="kicker">Nathan's Lunch Personality</div>
+    <div class="persona-emoji">🧭</div>
+    <h1>The Explorer</h1>
+    <div class="sub" style="font-weight:700">Never picked the same place twice. Traded away his Mar 4 pick to lock in Q39 on its opening week, and went to Great Harvest because "I've never been."</div>
+    <div class="sub" style="font-style:italic">Also: 13 years in Lawrence, has never eaten at Minsky's.</div>
+  </section>
+
+  <section class="slide" style="background:#f037a5">
+    <div class="kicker">Will's Lunch Personality</div>
+    <div class="persona-emoji">🥧</div>
+    <h1>The Pie-oneer</h1>
+    <div class="sub" style="font-weight:700">Ladybird three times (every one got a 🥧 reaction). Tried to get the crew to an acai place twice and ended up at Ladybird both times.</div>
+    <div class="sub">Opened the year with Lucky Sebs' Italian beef and closed it with Zen Zero.</div>
+  </section>
+
+  <!-- 12 quote -->
+  <section class="slide" style="background:#121212">
+    <div class="kicker" style="color:#f573a0">Most-reacted lunch exchange</div>
+    <div class="quote" style="margin-top:20px">"let's do LBC, I could murder a hamburger"</div>
+    <div class="att">— Matt, May 6 🔪🍔</div>
+    <div class="quote" style="margin-top:28px;color:#1ed760">"They come pre-murdered actually"</div>
+    <div class="att">— Will, 1 minute later 🥁🐍 (3 reactions each)</div>
+  </section>
+
+  <!-- 13 fun facts -->
+  <section class="slide" style="background:#cdf564;color:#000">
+    <div class="kicker">Goofy facts nobody asked for</div>
+    <div class="fact"><span class="e">🐟</span><p>The accidental fish sandwich<small>Will (Apr 1): "I am advocating that I don't have a fish sandwich again."</small></p></div>
+    <div class="fact"><span class="e">🚗</span><p>Lunch to-go, by proxy<small>Jace, running late, placed his order in Slack: Big Brisket Sandwich, fries, buffalo quesadilla as backup.</small></p></div>
+    <div class="fact"><span class="e">⛽</span><p>Fanciest guest lunch: Gas Station Mediterranean<small>Nathan's choice for the visiting BV team, Aug 26.</small></p></div>
+    <div class="fact"><span class="e">🎓</span><p>New kid, perfect vibe check<small>On his first day (May 27) Nathan W. named Zen Zero, Burger Stand, Merchants and Mad Greek. "We've had all of those before."</small></p></div>
+  </section>
+
+  <!-- 14 calendar -->
+  <section class="slide" style="background:#2d46b9">
+    <div class="kicker">Your year, one Wednesday at a time</div>
+    <div class="cal" id="cal"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <!-- map -->
+  <section class="slide" id="mapslide" data-dur="12000" style="background:#121212">
+    <div class="kicker" style="color:#1ed760">Where in Lawrence did we eat?</div>
+    <h1 style="font-size:32px">The Lunch Map</h1>
+    <div id="map"></div>
+    <div class="sub" style="font-size:12px;opacity:.6">Bigger dot = more visits. Hover or tap a dot for the name; drag and scroll to explore.</div>
+  </section>
+
+  <!-- geo facts -->
+  <section class="slide" style="background:#2d46b9">
+    <div class="kicker">Lunch geography 📍</div>
+    <div class="geo"><b>67%</b>of lunches (31 of 46) were on Mass St, almost all in the five blocks from 6th to 11th.</div>
+    <div class="geo"><b>3.8 mi</b>Farthest trek: LBC West out on Bob Billings, for Ashley's "patio at LBC, the one by my house."</div>
+    <div class="geo"><b>🌊 1</b>Lunches north of the Kaw: just one. Tokyo Sushi in North Lawrence, Nathan's pick.</div>
+    <div class="geo"><b>🎯</b>The year's lunch center of gravity sits on 9th St a couple of blocks west of Mass. Basically, Wheatfields.</div>
+    <div class="geo"><b>~34 mi</b>Total crow-flies round trips from 8th &amp; Mass. Farther than Lawrence to Topeka. 🚗</div>
+  </section>
+
+  <!-- 15 summary -->
+  <section class="slide" style="background:linear-gradient(160deg,#1ed760,#2d46b9)">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-family:'Archivo Black';font-size:22px">LFK Lunch '26</div><div style="font-size:28px">🍔🍕🥧</div></div>
+      <div class="grid2">
+        <div><h4>Top Spots</h4><p>1 Burger Stand<br>2 Rudy's<br>3 LBC · Merchants ·<br>&nbsp;&nbsp;Ladybird · The Roost</p></div>
+        <div><h4>Top Pickers</h4><p>1 Jace<br>2 Ashley<br>2 Nathan<br>2 Will<br>5 Matt</p></div>
+        <div><h4>Lunches</h4><p style="font-family:'Archivo Black';font-size:30px;color:#1ed760">47</p></div>
+        <div><h4>Restaurants</h4><p style="font-family:'Archivo Black';font-size:30px;color:#f573a0">26</p></div>
+        <div><h4>Top Genre</h4><p>Burgers</p></div>
+        <div><h4>Most Loyal</h4><p>Jace → Burger Stand</p></div>
+      </div>
+    </div>
+    <div class="sub" style="text-align:center;font-weight:700;margin-top:18px">See y'all Wednesday. Who's on deck? 👀</div>
+  </section>
+
+  <div class="nav"><div id="prev"></div><div id="next"></div></div>
+  <div class="hint">tap right / left · space to pause</div>
+</div>
+
+<script>
+const top5 = [["Burger Stand",5],["Rudy's",4],["LBC",3],["Merchants",3],["Ladybird",3],["The Roost",3]];
+document.getElementById("top").innerHTML = top5.map((t,i)=>`<li><span class="n">${[1,2,3,3,3,3][i]}</span>${t[0]}<span class="c">${t[1]} visits</span></li>`).join("");
+
+const pickers = [["Jace",10,"#ff6437"],["Ashley",9,"#509bf5"],["Nathan C.",9,"#1ed760"],["Will",9,"#f037a5"],["Matt",8,"#af2896"],["Nathan W.",1,"#2d46b9"]];
+document.getElementById("pickers").innerHTML = pickers.map(p=>`<div class="row"><span class="who">${p[0]}</span><div class="bar" style="width:${p[1]*24+20}px;background:${p[2]};color:#fff">${p[1]}</div></div>`).join("")
+  + `<div class="sub" style="opacity:.7;font-size:13px">Excludes the Aug 26 guest lunch (Nathan + Will co-host).</div>`;
+
+const genres = [["Burgers 🍔",8],["Pizza 🍕",6],["Bakery & pie 🥧",6],["Pub & patio 🍻",6],["Asian 🥢",6],["Mediterranean 🧆",3]];
+document.getElementById("genres").innerHTML = genres.map((g,i)=>`<div class="bar" style="width:${g[1]*34+70}px;background:${i?"rgba(0,0,0,.18)":"#000"};color:${i?"#000":"#ff6437"};font-size:16px;height:40px">${g[0]} · ${g[1]}</div>`).join("");
+
+// date, picker, place
+const LUNCHES = [
+ ["1/7","Will","Lucky Sebs"],["1/14","Ashley","Burger Stand"],["1/21","Jace","Latchkey Deli"],["1/28","Will","Dexter's"],
+ ["2/4","Matt","Lebanese Flower"],["2/11","Ashley","Wheatfields"],["2/18","Jace","Rudy's"],["2/25","Matt","The Roost"],
+ ["3/4","Nathan","Tokyo Sushi"],["3/11","Nathan","Q39"],["3/18","Ashley","Merchants"],["3/25","Jace","Burger Stand"],
+ ["4/1","Matt","Rudy's"],["4/8","Nathan","Great Harvest"],["4/15","Will","Ladybird"],["4/22","Ashley","LBC"],
+ ["4/29","Jace","Molcajete's"],["5/6","Matt","LBC"],["5/13","","—"],["5/20","Nathan","?"],
+ ["5/27","Nathan W.","Merchants"],["6/3","Will","Free State"],["6/10","Ashley","The Roost"],["6/17","Jace","Dempsey's"],
+ ["6/24","Matt","Rudy's"],["7/1","Nathan","Wheatfields"],["7/8","Will","Burger Stand"],["7/15","Ashley","Encore"],
+ ["7/22","Jace","LBC"],["7/29","Matt","Terrebonne"],["8/5","Nathan","Red Pepper"],["8/12","Will","Ladybird"],
+ ["8/19","Ashley","Ramen Bowls"],["8/26","Nathan","Gas Stn Med"],["9/2","Jace","Rudy's"],["9/9","Matt","Terrebonne"],
+ ["9/16","Nathan","PepperJax"],["9/23","Will","Ladybird"],["9/30","Ashley","Free State"],["10/7","Jace","Big Mill"],
+ ["10/14","Nathan","Encore"],["10/21","Will","Papa Keno's"],["10/28","Ashley","Merchants"],["11/4","Jace","Burger Stand"],
+ ["11/11","Matt","The Roost"],["11/18","Nathan","Lebanese Flower"],["11/25","Jace","Burger Stand"],["12/2","Will","Zen Zero"]
+];
+const colors = {"Burger Stand":"#f573a0","Rudy's":"#ffc864","LBC":"#ff6437","Merchants":"#cdf564","Ladybird":"#509bf5","The Roost":"#1ed760"};
+document.getElementById("cal").innerHTML = LUNCHES.map(l=>{
+  const c = colors[l[2]] || (l[2]==="—"||l[2]==="?" ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.4)");
+  return `<div title="${l[0]} · ${l[1]} → ${l[2]}" style="background:${c}">${l[0]}</div>`;
+}).join("");
+document.getElementById("legend").innerHTML = Object.entries(colors).map(([k,v])=>`<span style="--c:${v}">${k}</span>`).join("") + `<span style="--c:rgba(255,255,255,.4)">Everything else</span>`;
+
+
+const PLACES = [["Burger Stand",38.96917,-95.23619,5],["Rudy's",38.97098,-95.23553,4],["LBC East",38.96841,-95.22872,2],["LBC West",38.95657,-95.30519,1],["Merchants",38.96956,-95.23566,3],["Ladybird",38.97049,-95.23618,3],["The Roost",38.96670,-95.23567,3],["Free State",38.97173,-95.23554,2],["Wheatfields",38.96724,-95.23688,2],["Encore",38.96530,-95.23617,2],["Terrebonne",38.96773,-95.23617,2],["Lebanese Flower",38.97057,-95.23561,2],["Lucky Sebs",38.94439,-95.25944,1],["Latchkey Deli",38.96434,-95.23622,1],["Dexter's",38.97100,-95.27583,1],["Tokyo Sushi",38.97710,-95.23377,1],["Q39",38.97212,-95.23482,1],["Great Harvest",38.96710,-95.24094,1],["Molcajete's",38.96599,-95.23617,1],["Dempsey's",38.97224,-95.23740,1],["Red Pepper",38.96775,-95.24338,1],["Ramen Bowls",38.96739,-95.23455,1],["Gas Station Mediterranean",38.94317,-95.24778,1],["PepperJax",38.96676,-95.23617,1],["Big Mill",38.96732,-95.24383,1],["Papa Keno's",38.96801,-95.23617,1],["Zen Zero",38.96890,-95.23618,1]];
+let lunchMap;
+function initMap() {
+  if (lunchMap) { lunchMap.invalidateSize(); return; }
+  lunchMap = L.map("map", { zoomControl: false, attributionControl: true });
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap", maxZoom: 19, className: "dark-tiles" }).addTo(lunchMap);
+  PLACES.forEach(([n, lat, lng, v]) => {
+    const c = colors[n.replace(/ (East|West)$/, "")] || "#ffffff";
+    L.circleMarker([lat, lng], { radius: 5 + v * 3, color: "#000", weight: 1.5, fillColor: c, fillOpacity: .9 })
+      .bindTooltip(`${n} · ${v}×`, { direction: "top" }).addTo(lunchMap);
+  });
+  lunchMap.fitBounds(PLACES.map(p => [p[1], p[2]]), { padding: [20, 20] });
+  setTimeout(() => lunchMap.flyTo([38.9685, -95.2365], 16, { duration: 2.5 }), 2500);
+}
+const slides = [...document.querySelectorAll(".slide")];
+const bars = document.getElementById("bars");
+const DUR = 6000;
+bars.innerHTML = slides.map(()=>"<span><i></i></span>").join("");
+let i = 0, timer, paused = false;
+function show(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s,k)=>s.classList.toggle("on", k===i));
+  [...bars.children].forEach((b,k)=>{ b.className = k<i ? "done" : ""; b.firstChild.style.animation = "none"; b.firstChild.offsetWidth; b.firstChild.style.animation = ""; });
+  const dur = +(slides[i].dataset.dur || DUR);
+  bars.style.setProperty("--dur", dur + "ms");
+  bars.children[i].className = "on";
+  if (slides[i].id === "mapslide") initMap();
+  clearTimeout(timer);
+  if (!paused && i < slides.length - 1) timer = setTimeout(()=>show(i+1), dur);
+}
+document.getElementById("next").onclick = ()=>show(i+1);
+document.getElementById("prev").onclick = ()=>show(i-1);
+document.addEventListener("keydown", e=>{
+  if (e.key==="ArrowRight") show(i+1);
+  if (e.key==="ArrowLeft") show(i-1);
+  if (e.key===" ") { paused = !paused; document.getElementById("stage").classList.toggle("paused", paused); paused ? clearTimeout(timer) : show(i); }
+});
+show(0);
+</script>
+</body>
+</html>
