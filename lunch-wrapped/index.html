@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
 <meta name="robots" content="noindex">
 <title>LFK Lunch Wrapped 2026</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -12,7 +13,16 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: #0b0b0b; font-family: Inter, system-ui, sans-serif; color: #fff; overflow: hidden; }
-  .stage { position: relative; width: min(420px, 100vw); height: min(740px, 100vh); margin: 0 auto; border-radius: 18px; overflow: hidden; }
+  body { display: grid; place-items: center; }
+  .stage { position: relative; width: min(420px, 100vw); height: min(780px, 100vh); border-radius: 18px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.6); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  @media (max-width: 500px) {
+    .stage { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+    .slide { padding: calc(64px + env(safe-area-inset-top)) 22px calc(36px + env(safe-area-inset-bottom)); }
+    .bars { top: calc(10px + env(safe-area-inset-top)); }
+    .brand { top: calc(22px + env(safe-area-inset-top)); }
+    .hint { bottom: calc(10px + env(safe-area-inset-bottom)); }
+    #map { flex: 1; height: auto; min-height: 260px; }
+  }
   .bars { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 10; }
   .bars span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3); overflow: hidden; }
   .bars span i { display: block; height: 100%; width: 0; background: #fff; }
@@ -285,7 +295,13 @@ const slides = [...document.querySelectorAll(".slide")];
 const bars = document.getElementById("bars");
 const DUR = 6000;
 bars.innerHTML = slides.map(()=>"<span><i></i></span>").join("");
-let i = 0, timer, paused = false;
+let i = 0, timer, paused = false, remaining = 0, startedAt = 0;
+const stage = document.getElementById("stage");
+function schedule(ms) {
+  clearTimeout(timer);
+  remaining = ms; startedAt = Date.now();
+  if (!paused && i < slides.length - 1) timer = setTimeout(()=>show(i+1), ms);
+}
 function show(n) {
   i = Math.max(0, Math.min(slides.length - 1, n));
   slides.forEach((s,k)=>s.classList.toggle("on", k===i));
@@ -294,16 +310,41 @@ function show(n) {
   bars.style.setProperty("--dur", dur + "ms");
   bars.children[i].className = "on";
   if (slides[i].id === "mapslide") initMap();
-  clearTimeout(timer);
-  if (!paused && i < slides.length - 1) timer = setTimeout(()=>show(i+1), dur);
+  const bg = getComputedStyle(slides[i]).backgroundColor;
+  document.querySelector('meta[name="theme-color"]').content = bg === "rgba(0, 0, 0, 0)" ? "#1ed760" : bg;
+  schedule(dur);
 }
-document.getElementById("next").onclick = ()=>show(i+1);
-document.getElementById("prev").onclick = ()=>show(i-1);
+function setPaused(p) {
+  if (p === paused) return;
+  paused = p;
+  stage.classList.toggle("paused", p);
+  if (p) { clearTimeout(timer); remaining -= Date.now() - startedAt; }
+  else schedule(remaining);
+}
+
+// Tap the left/right side to go back/forward; press and hold anywhere to pause.
+let holdTimer, held = false;
+document.querySelectorAll(".nav div").forEach(zone => {
+  zone.addEventListener("pointerdown", () => {
+    held = false;
+    holdTimer = setTimeout(() => { held = true; setPaused(true); }, 200);
+  });
+  zone.addEventListener("pointerup", () => {
+    clearTimeout(holdTimer);
+    if (held) { held = false; setPaused(false); }
+    else show(zone.id === "next" ? i + 1 : i - 1);
+  });
+  zone.addEventListener("pointercancel", () => { clearTimeout(holdTimer); if (held) { held = false; setPaused(false); } });
+  zone.addEventListener("contextmenu", e => e.preventDefault());
+});
 document.addEventListener("keydown", e=>{
   if (e.key==="ArrowRight") show(i+1);
   if (e.key==="ArrowLeft") show(i-1);
-  if (e.key===" ") { paused = !paused; document.getElementById("stage").classList.toggle("paused", paused); paused ? clearTimeout(timer) : show(i); }
+  if (e.key===" ") { e.preventDefault(); setPaused(!paused); }
 });
+document.querySelector(".hint").textContent = matchMedia("(pointer: coarse)").matches
+  ? "tap left / right to skip · hold to pause"
+  : "click left / right or use arrow keys · hold or space to pause";
 show(0);
 </script>
 </body>
