@@ -135,7 +135,7 @@
     <div class="persona-emoji">🌿</div>
     <h1>The Patio Curator</h1>
     <div class="sub" style="font-weight:700">9 picks at 8 different places. The only repeat was Merchants, both times on the patio. Fastest decider of the year: <b>"The roost"</b> came 84 seconds after Jace's ping.</div>
-    <div class="chips"><span>Burger Stand</span><span>Wheatfields</span><span>Merchants ×2</span><span>LBC West</span><span>The Roost</span><span>Encore</span><span>Ramen Bowls</span><span>Free State</span></div>
+    <div class="chips"><span>Burger Stand</span><span>Wheatfields</span><span>Merchants ×2</span><span>LBC</span><span>The Roost</span><span>Encore</span><span>Ramen Bowls</span><span>Free State</span></div>
   </section>
 
   <section class="slide" style="background:#ffc864;color:#000">
@@ -207,10 +207,10 @@
   <section class="slide" style="background:#2d46b9">
     <div class="kicker">Lunch geography 📍</div>
     <div class="geo"><b>67%</b>of lunches (31 of 46) were on Mass St, almost all in the five blocks from 6th to 11th.</div>
-    <div class="geo"><b>3.8 mi</b>Farthest trek: LBC West out on Bob Billings, for Ashley's "patio at LBC, the one by my house."</div>
+    <div class="geo"><b>2.1 mi</b>Farthest trek: Dexter's out on W 6th St, Will's "has anyone been to Dexter's?" pick. Lucky Seb's on Iowa is a close second.</div>
     <div class="geo"><b>🌊 1</b>Lunches north of the Kaw: just one. Tokyo Sushi in North Lawrence, Nathan's pick.</div>
-    <div class="geo"><b>🎯</b>The year's lunch center of gravity sits on 9th St a couple of blocks west of Mass. Basically, Wheatfields.</div>
-    <div class="geo"><b>~34 mi</b>Total crow-flies round trips from 8th &amp; Mass. Farther than Lawrence to Topeka. 🚗</div>
+    <div class="geo"><b>🎯</b>The year's lunch center of gravity is a block west of Mass, between 8th and 9th. Basically on Wheatfields' doorstep.</div>
+    <div class="geo"><b>~27 mi</b>Total crow-flies round trips from 8th &amp; Mass. About the drive from Lawrence to Topeka. 🚗</div>
   </section>
 
   <!-- 15 summary -->
@@ -267,7 +267,7 @@ document.getElementById("cal").innerHTML = LUNCHES.map(l=>{
 document.getElementById("legend").innerHTML = Object.entries(colors).map(([k,v])=>`<span style="--c:${v}">${k}</span>`).join("") + `<span style="--c:rgba(255,255,255,.4)">Everything else</span>`;
 
 
-const PLACES = [["Burger Stand",38.96917,-95.23619,5],["Rudy's",38.97098,-95.23553,4],["LBC East",38.96841,-95.22872,2],["LBC West",38.95657,-95.30519,1],["Merchants",38.96956,-95.23566,3],["Ladybird",38.97049,-95.23618,3],["The Roost",38.96670,-95.23567,3],["Free State",38.97173,-95.23554,2],["Wheatfields",38.96724,-95.23688,2],["Encore",38.96530,-95.23617,2],["Terrebonne",38.96773,-95.23617,2],["Lebanese Flower",38.97057,-95.23561,2],["Lucky Sebs",38.94439,-95.25944,1],["Latchkey Deli",38.96434,-95.23622,1],["Dexter's",38.97100,-95.27583,1],["Tokyo Sushi",38.97710,-95.23377,1],["Q39",38.97212,-95.23482,1],["Great Harvest",38.96710,-95.24094,1],["Molcajete's",38.96599,-95.23617,1],["Dempsey's",38.97224,-95.23740,1],["Red Pepper",38.96775,-95.24338,1],["Ramen Bowls",38.96739,-95.23455,1],["Gas Station Mediterranean",38.94317,-95.24778,1],["PepperJax",38.96676,-95.23617,1],["Big Mill",38.96732,-95.24383,1],["Papa Keno's",38.96801,-95.23617,1],["Zen Zero",38.96890,-95.23618,1]];
+const PLACES = [["Burger Stand",38.96917,-95.23619,5],["Rudy's",38.97098,-95.23553,4],["LBC East",38.96841,-95.22872,3],["Merchants",38.96956,-95.23566,3],["Ladybird",38.97049,-95.23618,3],["The Roost",38.96670,-95.23567,3],["Free State",38.97173,-95.23554,2],["Wheatfields",38.96724,-95.23688,2],["Encore",38.96530,-95.23617,2],["Terrebonne",38.96773,-95.23617,2],["Lebanese Flower",38.97057,-95.23561,2],["Lucky Sebs",38.94439,-95.25944,1],["Latchkey Deli",38.96434,-95.23622,1],["Dexter's",38.97100,-95.27583,1],["Tokyo Sushi",38.97710,-95.23377,1],["Q39",38.97212,-95.23482,1],["Great Harvest",38.96710,-95.24094,1],["Molcajete's",38.96599,-95.23617,1],["Dempsey's",38.97224,-95.23740,1],["Red Pepper",38.96775,-95.24338,1],["Ramen Bowls",38.96739,-95.23455,1],["Gas Station Mediterranean",38.94317,-95.24778,1],["PepperJax",38.96676,-95.23617,1],["Big Mill",38.96732,-95.24383,1],["Papa Keno's",38.96801,-95.23617,1],["Zen Zero",38.96890,-95.23618,1]];
 let lunchMap;
 function initMap() {
   if (lunchMap) { lunchMap.invalidateSize(); return; }
